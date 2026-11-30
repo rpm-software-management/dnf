@@ -33,6 +33,7 @@ import errno
 import functools
 import hawkey
 import itertools
+import json
 import locale
 import logging
 import os
@@ -668,8 +669,28 @@ class _BootcSystem:
     def is_bootc_system():
         """Returns true is the system is managed as an immutable container, false
         otherwise."""
-        ostree_booted = "/run/ostree-booted"
-        return os.path.isfile(ostree_booted)
+        try:
+            completed_process = subprocess.run(
+                ["bootc", "status", "--format=json"],
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                universal_newlines=True)
+        except OSError:
+            return False
+
+        returncode = completed_process.returncode
+        if returncode != 0:
+            return False
+
+        try:
+            bootc_status = json.loads(completed_process.stdout)
+        except ValueError:
+            return False
+
+        spec = bootc_status.get("spec")
+        if not isinstance(spec, dict):
+            return False
+
+        return spec.get("image") is not None
 
     @classmethod
     def is_writable(cls):
