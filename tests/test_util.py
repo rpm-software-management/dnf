@@ -248,3 +248,27 @@ class TestMultiCall(tests.support.TestCase):
         l = dnf.util.MultiCallList([o1, o2])
         l.x = 5
         self.assertEqual([5, 5], list(map(operator.attrgetter('x'), [o1, o2])))
+
+
+class BootcSystem(tests.support.TestCase):
+    def _run_status(self, stdout='', returncode=0):
+        completed_process = mock.Mock(returncode=returncode, stdout=stdout)
+        return mock.patch('dnf.util.subprocess.run', return_value=completed_process)
+
+    def test_is_bootc_system(self):
+        stdout = '{"spec": {"image": {"image": "quay.io/centos-bootc/centos-bootc:stream9"}}}'
+        with self._run_status(stdout):
+            self.assertTrue(dnf.util._BootcSystem.is_bootc_system())
+
+    def test_ostree_host_is_not_bootc(self):
+        stdout = '{"spec": {"image": null}}'
+        with self._run_status(stdout):
+            self.assertFalse(dnf.util._BootcSystem.is_bootc_system())
+
+    def test_bootc_command_missing(self):
+        with mock.patch('dnf.util.subprocess.run', side_effect=FileNotFoundError):
+            self.assertFalse(dnf.util._BootcSystem.is_bootc_system())
+
+    def test_bootc_status_failed(self):
+        with self._run_status(returncode=1):
+            self.assertFalse(dnf.util._BootcSystem.is_bootc_system())
