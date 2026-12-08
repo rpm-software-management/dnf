@@ -410,12 +410,48 @@ fi
 # bootc subpackage does not include any files
 
 %changelog
-* Fri Nov 21 2025 Petr Pisar <ppisar@redhat.com> - 4.25.0-1
+* Tue Dec 08 2026 Ales Matej <amatej@redhat.com> - 4.25.0-1
 - spec: Package release notes
 - spec: Wrap overlong dnf-bootc description
 - Update GPL-2.0 text to current FSF's wording
 - Teach dnf about Elbrus2000 architecture
 - Preserve ACL when rotating logs
+- bootc: unlock only if /usr is read-only
+- doc: use FIND_PROGRAM for sphinx binary instead of hardcoding for Python3
+- doc: link to GitHub
+- autoremove: warn and skip dangling protected dependencies
+- CMakeLists.txt: Allow overriding PYTHON_INSTALL_DIR
+- rpmkeys: Ignore untrusted signatures if there is trusted one
+- Documenting dnf updateinfo subcommands
+- Add '--noplugins' tsflag config value
+- Fix unconditional result overwrite in GPG signature check for untrusted keys
+- fix: correct typos in source code, documentation, and tests
+- history info: Fix Persistence display for interval queries
+- doc: fix poorly formatted Python examples in use_cases.rst
+- bootc: Call make_writable when DeploymentUnlockedState.TRANSIENT
+- Don't use spec defined version if it contains '^'
+- Fix pattern to remove temp metadata files during cleanup
+- Amend os.walk list for test_clean.py.
+- repoinfo/repolist -v: print number of nevra unique packages
+- Fix remote packages not copied to destdir in download_packages
+- automatic: Add systemd inhibitor lock
+- Fix delta RPM wasted percentage calculation to use expected full size as base
+- doc: Document filtering update advisories with modularity
+- Don't prepend installroot to cachedir when set from commandline
+- ConfigureTest: use writable installroot
+- tests: use installroot for fake root tests
+- Add `FileLock` for read/write and blocking/non blocking locks
+- Add clean command lock demand
+- Configure `demands.clean_command_lock` for commands that need it
+- repolist: Format number of unique packages consistently
+- Import keys allowed by auto_import_local_keys without asking
+- Require libdnf >= 0.77.0 with `auto_import_local_keys` option
+- RepoReader: disclose ConfigError
+- Add new test for Base._sig_check_pkg()
+- Docs: Link dnf-automatic boolean options to boolean type
+- Docs: Fix makecache metadata refresh description
+- comps: Do not record an already installed group
+- util: detect bootc systems by probing bootc status
 
 * Tue Oct 21 2025 Petr Písař <ppisar@redhat.com> - 4.24.0-1
 - TransactionProgress: don't call scriptout() with None
