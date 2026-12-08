@@ -28,12 +28,52 @@ Enhancements:
   and maps them to "e2k" base architecture.
 - Access control list is preserved when rotating log files.
 - DNF release notes are packaged now as a documentation.
+- CMakeLists.txt: Allow overriding PYTHON_INSTALL_DIR
+- Add '--noplugins' tsflag config value
+- repoinfo/repolist -v: print number of nevra unique packages
+- automatic: Add systemd inhibitor lock
+- Add `FileLock` for read/write and blocking/non blocking locks
+- Add clean command lock demand
+- Configure `demands.clean_command_lock` for commands that need it
+- Import keys allowed by auto_import_local_keys without asking
+
+Changes:
+- doc: use FIND_PROGRAM for sphinx binary instead of hardcoding for Python3
+- doc: link to GitHub
+- autoremove: warn and skip dangling protected dependencies
+- rpmkeys: Ignore untrusted signatures if there is trusted one
+- Documenting dnf updateinfo subcommands
+- doc: fix poorly formatted Python examples in use_cases.rst
+- doc: Document filtering update advisories with modularity
+- RepoReader: disclose ConfigError
+- Docs: Link dnf-automatic boolean options to boolean type
+- Docs: Fix makecache metadata refresh description
 
 Bug fixes:
 
 - GPL-2.0 license text and disclaimers were updated to the current Free
   Software Foundation's wording, replacing the invalid postal address.
 - Overlong dnf-bootc package description was wrapped.
+- bootc: unlock only if /usr is read-only
+- Fix unconditional result overwrite in GPG signature check for untrusted keys
+- history info: Fix Persistence display for interval queries
+- bootc: Call make_writable when DeploymentUnlockedState.TRANSIENT
+- Fix pattern to remove temp metadata files during cleanup
+- Fix remote packages not copied to destdir in download_packages
+- Fix delta RPM wasted percentage calculation to use expected full size as base
+- Don't prepend installroot to cachedir when set from commandline
+- repolist: Format number of unique packages consistently
+- comps: Do not record an already installed group
+- util: detect bootc systems by probing bootc status
+
+Internal changes:
+- fix: correct typos in source code, documentation, and tests
+- Don't use spec defined version if it contains '^'
+- Amend os.walk list for test_clean.py.
+- ConfigureTest: use writable installroot
+- tests: use installroot for fake root tests
+- Require libdnf >= 0.77.0 with `auto_import_local_keys` option
+- Add new test for Base._sig_check_pkg()
 
 ====================
 4.24.0 Release Notes
