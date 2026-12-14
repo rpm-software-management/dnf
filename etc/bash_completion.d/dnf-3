@@ -207,7 +207,13 @@ _dnf()
     local cur prev words cword split
     _init_completion -s || return
 
-    cmd_list="$( _dnf_commands_helper "_cmds" "" )"
+    # Cache the static subcommand list for the shell session. Fetching it via
+    # _dnf_commands_helper on every Tab spawns Python/dnf and defeats the
+    # sqlite packages.db fast path in _dnf_show_packages.
+    if [[ -z "$__dnf_cmd_list_cached" ]]; then
+        __dnf_cmd_list_cached="$( _dnf_commands_helper "_cmds" "" )"
+    fi
+    cmd_list="$__dnf_cmd_list_cached"
     command="$( _dnf_get_first_command "$cmd_list" )"
 
     case $prev in
