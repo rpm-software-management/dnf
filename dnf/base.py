@@ -422,6 +422,16 @@ class Base(object):
                         r._repo.expire()
                         if r.skip_if_unavailable is False:
                             raise
+                        if r._key_import_declined:
+                            # skip_if_unavailable covers a repository that
+                            # cannot be reached.  A declined key import is a
+                            # failed signature check instead, and reporting
+                            # that as success hides a security failure.
+                            raise dnf.exceptions.RepoError(
+                                _("Failed to verify metadata for repository "
+                                  "'%s': the GPG key import was declined. "
+                                  "skip_if_unavailable does not apply to "
+                                  "signature verification failures.") % r.id)
                         logger.warning("Error: %s", e)
                         error_repos.append(r.id)
                         r.disable()

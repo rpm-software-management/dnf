@@ -1193,7 +1193,10 @@ configuration.
     :ref:`boolean <boolean-label>`
 
     If enabled, DNF will continue running and disable the repository that couldn't be synchronized
-    for any reason. This option doesn't affect skipping of unavailable packages after dependency
+    for any reason. A declined import of a repository metadata signing key is the one exception:
+    that is a failed signature check rather than the repository being unavailable, so it is
+    reported as an error and DNF exits non-zero instead of skipping the repository.
+    This option doesn't affect skipping of unavailable packages after dependency
     resolution. To check inaccessibility of repository use it in combination with
     :ref:`refresh command line option <refresh_command-label>`. The default is ``False``.
     Note this option in particular :ref:`can be set in your configuration file

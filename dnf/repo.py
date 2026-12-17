@@ -412,7 +412,11 @@ class RepoCallbacks(libdnf.repo.RepoCB):
         return 0
 
     def repokeyImport(self, id, userid, fingerprint, url, timestamp):
-        return self._repo._key_import._confirm(id, userid, fingerprint, url, timestamp)
+        accepted = self._repo._key_import._confirm(id, userid, fingerprint,
+                                                   url, timestamp)
+        if not accepted:
+            self._repo._key_import_declined = True
+        return accepted
 
 
 class Repo(dnf.conf.RepoConf):
@@ -433,6 +437,9 @@ class Repo(dnf.conf.RepoConf):
 
         self._pkgdir = None
         self._key_import = _NullKeyImport()
+        # Set when a key import prompt for this repository is answered no.
+        # Reset by load(), so it always describes the most recent attempt.
+        self._key_import_declined = False
         self.metadata = None  # :api
         self._repo.setSyncStrategy(SYNC_ONLY_CACHE if parent_conf and parent_conf.cacheonly else self.DEFAULT_SYNC)
         if parent_conf:
@@ -569,6 +576,7 @@ class Repo(dnf.conf.RepoConf):
 
         """
         ret = False
+        self._key_import_declined = False
         try:
             ret = self._repo.load()
         except (libdnf.error.Error, RuntimeError) as e:
