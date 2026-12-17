@@ -19,6 +19,7 @@
 from __future__ import absolute_import
 from __future__ import unicode_literals
 
+import dnf.base
 import dnf.exceptions
 import dnf.repo
 import dnf.sack
@@ -81,3 +82,44 @@ class SackTest(tests.support.DnfBaseTestCase):
                           self.base.fill_sack, load_system_repo=False)
         self.assertTrue(r.enabled)
         self.assertTrue(r._check_config_file_age)
+
+    @mock.patch('dnf.sack._build_sack', lambda x: mock.Mock())
+    @mock.patch('dnf.goal.Goal', lambda x: mock.Mock())
+    # Unlike the tests above this one lets fill_sack() run to the end, which
+    # would otherwise reach the modular excludes and subscript the mocked sack.
+    @mock.patch.object(dnf.base.Base, '_setup_excludes_includes',
+                       lambda self: None)
+    def test_fill_sack_skip_if_unavailable(self):
+        """A repository that cannot be reached is skipped, as before."""
+        def raiser():
+            raise dnf.exceptions.RepoError()
+
+        r = tests.support.MockRepo('bag', self.base.conf)
+        r.enable()
+        self.base._repos.add(r)
+        r.load = mock.Mock(side_effect=raiser)
+        r.skip_if_unavailable = True
+        self.base.fill_sack(load_system_repo=False)
+        self.assertFalse(r.enabled)
+
+    @mock.patch('dnf.sack._build_sack', lambda x: mock.Mock())
+    @mock.patch('dnf.goal.Goal', lambda x: mock.Mock())
+    def test_fill_sack_declined_key_import(self):
+        """skip_if_unavailable does not cover a declined key import.
+
+        The option exists for a repository being unreachable. A refused key
+        import is a failed signature check, and skipping it would report that
+        failure to the caller as a successful run.
+        """
+        r = tests.support.MockRepo('bag', self.base.conf)
+
+        def raiser():
+            r._key_import_declined = True
+            raise dnf.exceptions.RepoError()
+
+        r.enable()
+        self.base._repos.add(r)
+        r.load = mock.Mock(side_effect=raiser)
+        r.skip_if_unavailable = True
+        self.assertRaises(dnf.exceptions.RepoError,
+                          self.base.fill_sack, load_system_repo=False)
