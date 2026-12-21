@@ -20,6 +20,7 @@ from __future__ import absolute_import
 from __future__ import unicode_literals
 
 import binascii
+import copy
 import itertools
 import os
 import re
@@ -418,6 +419,60 @@ class KeyImportTest(tests.support.DnfBaseTestCase):
             self.pkg._from_cmdline = True
             with self.assertRaisesRegex(dnf.exceptions.Error, 'unattended'):
                 self.base.gpgsigcheck([self.pkg])
+
+    def _patch_two_keys(self):
+        """One keyring holding two keys, as a keyring that has been rotated
+        does: an old key kept for the packages still signed with it, and the
+        current one.
+
+        The keys are accepted without asking through assumeyes rather than
+        through auto_import_local_keys, so that these cases do not depend on
+        how libdnf answers.
+        """
+        old, current = copy.copy(self.keys[0]), copy.copy(self.keys[0])
+        old.id_ = '0' * 8 + 'A' * 8
+        current.id_ = '0' * 8 + 'B' * 8
+        self.base.conf.assumeyes = True
+        for patcher in (
+                mock.patch('dnf.crypto.retrieve', return_value=[old, current]),
+                mock.patch.object(libdnf.repo.Repo, 'isKeyAutoImportable',
+                                  create=True, return_value=False)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        return old, current
+
+    def test_refused_key_does_not_hide_a_usable_one(self):
+        # librpm refuses the first key, because it is too weak for the
+        # crypto policy or no longer carries a usable binding signature.
+        # The second key in the same keyring is the one that signed the
+        # package, so the import has to go on and reach it.
+        self._patch_two_keys()
+        self.ts.pgpImportPubkey.side_effect = [2, 0]
+
+        self.base._get_key_for_package(self.pkg)
+
+        self.assertEqual(self.ts.pgpImportPubkey.call_count, 2)
+
+    def test_refused_key_after_a_usable_one(self):
+        # The order of the keys in the keyring must not decide the outcome.
+        self._patch_two_keys()
+        self.ts.pgpImportPubkey.side_effect = [0, 2]
+
+        self.base._get_key_for_package(self.pkg)
+
+        self.assertEqual(self.ts.pgpImportPubkey.call_count, 2)
+
+    def test_every_key_refused_still_fails(self):
+        # Nothing was imported, so the failure must still be reported, and
+        # with the import error rather than a message about keys that are
+        # installed but wrong.
+        self._patch_two_keys()
+        self.ts.pgpImportPubkey.side_effect = [2, 2]
+
+        with self.assertRaisesRegex(dnf.exceptions.Error, 'Key import failed'):
+            self.base._get_key_for_package(self.pkg)
+
+        self.assertEqual(self.ts.pgpImportPubkey.call_count, 2)
 
 
 class SigCheckPkgTest(tests.support.DnfBaseTestCase):
