@@ -2584,6 +2584,7 @@ class Base(object):
             return msg
 
         user_cb_fail = False
+        import_errors = []
         self._repo_set_imported_gpg_keys.add(repo.id)
         for keyurl in keyurls:
             keys = dnf.crypto.retrieve(keyurl, repo)
@@ -2667,10 +2668,22 @@ class Base(object):
                 if test_flag:
                     self._ts.setFlags(orig_flags)
                 if result != 0:
+                    # A keyring may hold several keys, and only one of them
+                    # needs to work for this package.  Refusing the whole
+                    # import on the first key librpm rejects makes an old,
+                    # weak or superseded key in the keyring fatal even though
+                    # the key that actually signed the package sits right
+                    # next to it.  Remember the failure and keep going; if no
+                    # key is usable the checks below still raise.
                     msg = _('Key import failed (code %d)') % result
-                    raise dnf.exceptions.Error(_prov_key_data(msg))
+                    logger.warning(_prov_key_data(msg))
+                    import_errors.append(msg)
+                    continue
                 logger.info(_('Key imported successfully'))
                 key_installed = True
+
+        if not key_installed and import_errors:
+            raise dnf.exceptions.Error(_prov_key_data(import_errors[0]))
 
         if not key_installed and user_cb_fail:
             raise dnf.exceptions.Error(_("Didn't install any keys"))
