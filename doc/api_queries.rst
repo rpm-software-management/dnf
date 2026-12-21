@@ -116,6 +116,24 @@
 
     \* The key can also accept a list of values with specified type.
 
+    .. note::
+
+        The ``provides`` key is resolved through libsolv's ``whatprovides``
+        index. That index is built only from packages whose architecture is
+        compatible with the architecture the sack was created for, so
+        filtering on it returns nothing for a repository that holds only
+        foreign-architecture packages. The packages are in the sack
+        regardless, and ``name``, ``arch``, ``file``, ``sourcerpm`` and the
+        ``<DEP>`` keys all match them, which is why the omission is easy to
+        miss.
+
+        Set the architecture before creating the :class:`dnf.Base` when
+        querying such a repository::
+
+            conf = dnf.conf.Conf()
+            conf.substitutions['arch'] = 'x86_64'
+            base = dnf.Base(conf=conf)
+
     The key name can be supplemented with a relation-specifying suffix, separated by ``__``:
 
     ==========   =========== ===========================================================
