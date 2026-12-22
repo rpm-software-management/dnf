@@ -164,3 +164,58 @@ Extension API
 .. literalinclude:: examples/list_extras_extension.py
    :language: python
    :start-after: permission of Red Hat, Inc.
+
+=============================================================
+ Install a new root filesystem into a directory (bootstrap)
+=============================================================
+
+A user wants to populate an empty directory with an installed system rather
+than modify the running one. This is how a container root filesystem, a build
+chroot, or a sysroot for cross compilation is produced. The directory may be
+for the architecture of the running system or for a different one.
+
+The packages are installed into the given directory and the RPM database is
+created inside it, so the result can be entered with ``chroot``, packaged as a
+container image, or used as a sysroot by a cross toolchain.
+
+-----
+ CLI
+-----
+
+For the architecture of the running system::
+
+    dnf --installroot=/path/to/root --releasever=<release> install @core
+
+For a different architecture::
+
+    dnf --forcearch=<arch> --installroot=/path/to/root --releasever=<release> \
+        install @core
+
+Three things decide whether this behaves as expected.
+
+``--releasever`` has to be given. The release version is normally read from a
+package in the installed system, and an empty directory has none, so DNF
+reports::
+
+    Unable to detect release version (use '--releasever' to specify release version)
+
+and leaves ``$releasever`` unsubstituted in repository URLs, which then fail to
+resolve.
+
+Repository configuration is read from the host, not from the directory being
+populated, until that directory has its own configuration. To use a different
+set of repositories, point DNF at it explicitly::
+
+    dnf --installroot=/path/to/root --releasever=<release> \
+        --setopt=reposdir=/path/to/repos.d install @core
+
+Scriptlets are the limitation of the cross-architecture case. RPM runs them
+inside the target directory, so they are executed as binaries of the target
+architecture. Where the kernel cannot run those binaries, packages carrying a
+scriptlet fail to install with::
+
+    error: failed to exec scriptlet interpreter /bin/sh: Exec format error
+
+while packages without one install normally. Running them requires the host to
+be able to execute the target architecture, for example through an emulator
+registered with ``binfmt_misc``.
