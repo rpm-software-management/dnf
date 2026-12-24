@@ -1959,6 +1959,14 @@ class CliKeyImport(dnf.callback.KeyImport):
         logger.critical("%s", msg)
 
         if self.base.conf.assumeyes:
+            # Never auto-import a key fetched over a plaintext channel:
+            # assumeyes (commonly set for dnf-automatic) must not turn a
+            # MITM-substituted http:// gpgkey into a persistent trusted key.
+            if url.lower().startswith(('http://', 'ftp://')):
+                logger.critical(_('Refusing to auto-import GPG key from '
+                                  'plaintext URL %s; import it manually '
+                                  'after verifying the fingerprint.'), url)
+                return False
             return True
         if self.base.conf.assumeno:
             return False
